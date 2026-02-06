@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Job Scheduler</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+
+<div class="max-w-5xl mx-auto">
+    <h1 class="text-3xl font-bold text-center mb-6">🚀 Job Scheduler</h1>
+
+    <!-- Create Job -->
+    <div class="bg-white p-6 rounded shadow mb-6">
+        <h2 class="text-xl mb-4">Create Job</h2>
+
+        <input id="taskName" class="w-full p-2 border rounded mb-3" placeholder="Task Name">
+        <textarea id="payload" class="w-full p-2 border rounded mb-3" placeholder='{"data":"example"}'></textarea>
+
+        <select id="priority" class="w-full p-2 border rounded mb-3">
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+        </select>
+
+        <button onclick="createJob()" class="bg-blue-500 text-white px-4 py-2 rounded">
+            Create Job
+        </button>
+    </div>
+
+    <!-- Jobs Table -->
+    <div class="bg-white p-6 rounded shadow">
+        <button onclick="loadJobs()" class="bg-green-500 text-white px-4 py-2 rounded mb-3">
+            Refresh
+        </button>
+
+        <table class="w-full border">
+            <thead class="bg-gray-200">
+                <tr>
+                    <th class="p-2">ID</th>
+                    <th class="p-2">Task</th>
+                    <th class="p-2">Priority</th>
+                    <th class="p-2">Status</th>
+                    <th class="p-2">Action</th>
+                </tr>
+            </thead>
+            <tbody id="jobs"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+const API_BASE = "http://127.0.0.1:5000";
+
+// Create Job
+async function createJob() {
+    let payload;
+    try {
+        payload = JSON.parse(document.getElementById("payload").value);
+    } catch {
+        alert("Payload must be valid JSON");
+        return;
+    }
+
+    await fetch(`${API_BASE}/jobs`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            taskName: document.getElementById("taskName").value,
+            payload: payload,
+            priority: document.getElementById("priority").value
+        })
+    });
+
+    loadJobs();
+}
+
+// Load Jobs
+async function loadJobs() {
+    const res = await fetch(`${API_BASE}/jobs`);
+    const jobs = await res.json();
+
+    document.getElementById("jobs").innerHTML = jobs.map(j => `
+        <tr class="border">
+            <td class="p-2">${j.id}</td>
+            <td class="p-2">${j.taskName}</td>
+            <td class="p-2">${j.priority}</td>
+            <td class="p-2">${j.status}</td>
+            <td class="p-2">
+                <button
+                    onclick="runJob(${j.id})"
+                    class="bg-blue-500 text-white px-3 py-1 rounded"
+                    ${j.status !== "pending" ? "disabled" : ""}
+                >
+                    Run
+                </button>
+            </td>
+        </tr>
+    `).join("");
+}
+
+// Run Job
+async function runJob(id) {
+    await fetch(`${API_BASE}/run-job/${id}`, { method: "POST" });
+    loadJobs();
+}
+
+loadJobs();
+</script>
+
+</body>
+</html>
